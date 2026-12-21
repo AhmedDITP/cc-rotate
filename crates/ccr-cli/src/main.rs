@@ -18,8 +18,8 @@ use ccr_core::statusline::StatusInput;
 use ccr_core::store::{AccountState, kind};
 use ccr_core::swap::{SwapOutcome, SwapRequest};
 use ccr_core::{
-    Paths, Store, doctor, history, login, profiles, setup, snapshot, statusline, swap, time,
-    usage_check,
+    Paths, Store, conversation_import, doctor, history, login, profiles, setup, snapshot,
+    statusline, swap, time, usage_check,
 };
 use clap::{Parser, Subcommand};
 
@@ -59,6 +59,17 @@ enum Command {
         /// name are pre-filled, and a different account signing in is refused.
         #[arg(long, value_name = "NAME", conflicts_with_all = ["email", "relogin"])]
         from_profile: Option<String>,
+    },
+    /// List projects with local conversations, or import one project into the rotation profile.
+    ImportConversations {
+        /// The project directory name shown when no project is supplied.
+        project: Option<String>,
+        /// Source Claude Code profile (defaults to ~/.claude).
+        #[arg(long, value_name = "DIR")]
+        from: Option<PathBuf>,
+        /// Import only this conversation from the project.
+        #[arg(long, requires = "project", value_name = "ID")]
+        session: Option<String>,
     },
     /// List your other Claude Code profiles and the account each belongs to.
     Profiles,
@@ -364,6 +375,31 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 Ok(ExitCode::FAILURE)
             }
         },
+        Command::ImportConversations {
+            project,
+            from,
+            session,
+        } => {
+            let from = from.map_or_else(ccr_core::paths::default_template_dir, Ok)?;
+            if let Some(project) = project {
+                let profile = ccr_core::profile_for_conversation_import(cli.profile)?;
+                let summary = conversation_import::import_project(
+                    &from,
+                    &profile,
+                    &project,
+                    session.as_deref(),
+                )?;
+                println!(
+                    "Imported {} conversation(s); skipped {} already present.",
+                    summary.imported, summary.skipped
+                );
+            } else {
+                for project in conversation_import::list_projects(&from)? {
+                    println!("{project}");
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
         command => {
             let (store, paths) = ccr_core::open(cli.profile)?;
             dispatch(command, &store, &paths)
@@ -695,7 +731,8 @@ fn dispatch(command: Command, store: &Store, paths: &Paths) -> Result<ExitCode> 
         Command::Statusline { .. }
         | Command::Hook { .. }
         | Command::HerdrReport { .. }
-        | Command::Uninstall { .. } => {
+        | Command::Uninstall { .. }
+        | Command::ImportConversations { .. } => {
             unreachable!()
         }
     }

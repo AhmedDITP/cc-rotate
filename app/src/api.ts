@@ -365,6 +365,9 @@ export const api = {
   series: (sinceMs: number) => invoke<Sample[]>("series", { sinceMs }),
   costs: (sinceMs: number) => invoke<HourlyCost[]>("costs", { sinceMs }),
   projectUsage: (sinceMs: number) => invoke<ProjectUsage>("project_usage", { sinceMs }),
+  conversationProjects: () => invoke<string[]>("conversation_projects"),
+  importConversations: (project: string) =>
+    invoke<{ imported: number; skipped: number }>("import_conversations", { project }),
   swaps: (sinceMs: number) => invoke<EventRow[]>("swaps", { sinceMs }),
   events: (limit: number) => invoke<EventRow[]>("events", { limit }),
   usageHistory: (id: number) => invoke<AccountHistory>("usage_history", { id }),

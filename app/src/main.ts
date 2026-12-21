@@ -645,7 +645,15 @@ function renderHead() {
     rerender(
       head,
       title("Projects", "API value of sessions, by the folder Claude Code was started in"),
-      h("div", { class: "page-actions" }, pick("hour", "Last hour"), pick("day", "24 hours"), pick("week", "7 days"), pick("month", "30 days")),
+      h(
+        "div",
+        { class: "page-actions" },
+        pick("hour", "Last hour"),
+        pick("day", "24 hours"),
+        pick("week", "7 days"),
+        pick("month", "30 days"),
+        h("button", { class: "btn small", "data-focus": "import-conversations", onclick: openConversationImport }, "Import conversations"),
+      ),
     );
   } else {
     rerender(head, title("Settings"));
@@ -1560,6 +1568,58 @@ function dialog(title: string, ...children: HTMLElement[]): HTMLDialogElement {
   document.body.append(d);
   d.showModal();
   return d;
+}
+
+function openConversationImport() {
+  const projects = h(
+    "select",
+    { class: "conversation-project-select", disabled: true },
+    h("option", { value: "" }, "Choose a project"),
+  );
+  const status = h("p", { class: "muted", role: "status" }, "Looking for local conversations…");
+  const submit = h("button", { class: "btn primary", disabled: true }, "Import");
+  const close = h("button", { class: "btn quiet" }, "Close");
+  const modal = dialog(
+    "Import conversations",
+    h("p", { class: "muted" }, "Copy a project's saved conversations from your default Claude Code profile. Existing conversations are kept."),
+    h("div", { class: "fields" }, h("label", null, h("span", null, "Project"), projects)),
+    status,
+    h("div", { class: "dialog-actions" }, close, submit),
+  );
+
+  close.addEventListener("click", () => modal.close());
+  modal.addEventListener("cancel", (event) => {
+    if (close.disabled) event.preventDefault();
+  });
+  projects.addEventListener("change", () => {
+    submit.disabled = !projects.value;
+    status.textContent = "";
+  });
+  submit.addEventListener("click", async () => {
+    if (submit.disabled || !projects.value) return;
+    submit.disabled = projects.disabled = close.disabled = true;
+    status.textContent = "Importing conversations…";
+    try {
+      const { imported, skipped } = await api.importConversations(projects.value);
+      const counts = `${imported} imported, ${skipped} already present.`;
+      status.textContent = imported ? `${counts} Use /resume in cc-rotate from the project folder.` : counts;
+    } catch (error) {
+      status.textContent = `Couldn't import conversations: ${error}`;
+    } finally {
+      submit.disabled = projects.disabled = close.disabled = false;
+    }
+  });
+
+  api
+    .conversationProjects()
+    .then((names) => {
+      projects.append(...names.map((name) => h("option", { value: name }, name)));
+      projects.disabled = names.length === 0;
+      status.textContent = names.length ? "" : "No saved conversations found.";
+    })
+    .catch((error) => {
+      status.textContent = `Couldn't list projects: ${error}`;
+    });
 }
 
 let currentLogin: { id: string; dialog: HTMLDialogElement; update: (p: LoginProgress) => void } | null = null;

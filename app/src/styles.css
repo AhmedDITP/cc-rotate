@@ -1927,6 +1927,11 @@ input[type="checkbox"] {
   accent-color: var(--accent);
 }
 
+.conversation-project-select {
+  min-width: 0;
+  width: 100%;
+}
+
 .dialog-actions {
   display: flex;
   justify-content: flex-end;

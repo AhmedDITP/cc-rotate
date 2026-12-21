@@ -147,6 +147,28 @@ A sidebar lists your accounts in your order, and each one opens a page with how 
 Below the plan are charts of usage over the last day or week with swaps marked, and of API cost, then the latest activity.
 It lives in the tray, starts when you sign in to your computer (you can turn that off in **Settings**), and sends a notification when an account is signed out, when no account is left to swap to, and when an account is ready again after that.
 
+### Import existing conversations
+
+In the desktop app, open **Projects** and choose **Import conversations**. Select a
+project from your default Claude Code profile. To list projects or import one from
+the terminal:
+
+```sh
+cc-rotate-ctl import-conversations
+cc-rotate-ctl import-conversations -- PROJECT_DIRECTORY
+```
+
+Use the exact project directory name returned by the first command. To use another
+source profile, add `--from /path/to/profile`; to copy only one session, add
+`--session SESSION_ID`. After importing, open the original project directory and
+run `cc-rotate --resume` to select the copied conversation.
+
+Import copies local conversation transcripts into the rotation profile. It skips
+any session ID already present there, including transcripts continued after a
+previous import. The original stays in its source profile, and the two copies
+evolve independently. Cloud chats, running agents and checkpoint data are outside
+the import.
+
 ### Which account is used next
 
 Every account has a place in your order.

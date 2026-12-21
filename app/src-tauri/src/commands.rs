@@ -1,6 +1,7 @@
 //! Tauri commands: thin wrappers over ccr-core. Each opens its own store connection, and
 //! anything that can wait on locks runs on the blocking pool.
 
+use ccr_core::conversation_import::{self, ImportSummary};
 use ccr_core::doctor::{self, Check};
 use ccr_core::history::{self, AccountHistory};
 use ccr_core::profiles::{self, FoundProfile};
@@ -44,6 +45,29 @@ pub async fn snapshot() -> CmdResult<Snapshot> {
 #[tauri::command]
 pub async fn series(since_ms: i64) -> CmdResult<Vec<Sample>> {
     blocking(move |s, _| snapshot::series(s, since_ms)).await
+}
+
+#[tauri::command]
+pub async fn conversation_projects() -> CmdResult<Vec<String>> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let source = ccr_core::paths::default_template_dir()?;
+        conversation_import::list_projects(&source)
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)
+}
+
+#[tauri::command]
+pub async fn import_conversations(project: String) -> CmdResult<ImportSummary> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let source = ccr_core::paths::default_template_dir()?;
+        let profile = ccr_core::profile_for_conversation_import(None)?;
+        conversation_import::import_project(&source, &profile, &project, None)
+    })
+    .await
+    .map_err(err)?
+    .map_err(err)
 }
 
 /// The swaps since `since_ms`, for the usage chart's markers.

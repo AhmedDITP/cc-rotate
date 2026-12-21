@@ -39,6 +39,8 @@ fn main() {
             commands::series,
             commands::costs,
             commands::project_usage,
+            commands::conversation_projects,
+            commands::import_conversations,
             commands::swaps,
             commands::events,
             commands::usage_history,
